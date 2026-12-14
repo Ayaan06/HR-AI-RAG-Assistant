@@ -1,13 +1,15 @@
+from datetime import date
+
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import Session
+
 from backend.app.db import Base
-from backend.app.models import User, Role, Department, OfficeLocation, Employee
-from backend.app.security import authenticate, issue_session, passwords
-from datetime import date
-from fastapi import HTTPException
-from pipelines.ingestion import chunk_text
+from backend.app.models import Department, Employee, OfficeLocation, Role, User
 from backend.app.providers import local_vector
+from backend.app.security import authenticate, issue_session, passwords
+from pipelines.ingestion import chunk_text
 
 
 def test_schema_and_revocable_session():

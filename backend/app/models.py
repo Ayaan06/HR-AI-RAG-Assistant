@@ -1,4 +1,4 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from uuid import uuid4
 
 from pgvector.sqlalchemy import Vector
@@ -13,7 +13,7 @@ def uid() -> str:
 
 
 def now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+    return datetime.now(UTC).replace(tzinfo=None)
 
 
 class Identity:
@@ -109,7 +109,7 @@ class PolicyEmbedding(Identity, Base):
     __table_args__ = (UniqueConstraint("chunk_id", "model"),)
     chunk_id: Mapped[str] = mapped_column(ForeignKey("policy_chunks.id"), index=True)
     model: Mapped[str] = mapped_column(String(100))
-    vector: Mapped[list] = mapped_column(JSON().with_variant(Vector(256), "postgresql"))
+    vector: Mapped[list] = mapped_column(Vector(256).with_variant(JSON(), "sqlite"))
 
 
 class Conversation(Identity, Base):

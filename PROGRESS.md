@@ -21,6 +21,19 @@ PostgreSQL, full seeded dataset, API and provider integration verification remai
 Dependency installation completed and exact versions are captured in requirements.lock.
 MCP 2.x renamed FastMCP to MCPServer; implementation will use the installed API.
 
+## Secure API milestone
+
+- Implemented authenticated chat, policy library, upload/approve/index/archive,
+  source downloads, conversations, feedback, and read-only employee tools.
+- Scope predicates apply to retrieval and citation reads. Prior conversation
+  excerpts are withdrawn when the underlying version is no longer accessible.
+- Offline retrieval uses lexical feature hashing, RRF and lexical reranking.
+  External provider mode selects validated verbatim quotes, not free-form claims.
+- Verification: seven pytest tests passed, including policy replacement,
+  cross-user access denial, quarantine and refresh rotation.
+- Remaining: PostgreSQL integration and external provider checks; current tests
+  use SQLite and synthetic policies.
+
 ## Verification policy
 
 Record actual commands and outcomes here. Do not represent configuration as a

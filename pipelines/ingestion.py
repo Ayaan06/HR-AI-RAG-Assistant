@@ -12,8 +12,8 @@ from sqlalchemy.orm import Session
 
 from backend.app.config import settings
 from backend.app.models import DataQualityResult, IngestionJob, PolicyChunk, PolicyEmbedding, PolicyVersion
-from backend.app.security import INJECTION, PII
 from backend.app.providers import embed
+from backend.app.security import INJECTION, PII
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".md", ".txt", ".csv", ".json"}
 

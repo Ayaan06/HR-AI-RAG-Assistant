@@ -15,8 +15,19 @@ from sqlalchemy.orm import Session
 
 from backend.app.config import settings
 from backend.app.db import SessionLocal
-from backend.app.models import (Department, Employee, EvaluationDataset, LeaveBalance, LeaveRecord,
-                                OfficeLocation, Permission, Policy, PolicyVersion, Role, User)
+from backend.app.models import (
+    Department,
+    Employee,
+    EvaluationDataset,
+    LeaveBalance,
+    LeaveRecord,
+    OfficeLocation,
+    Permission,
+    Policy,
+    PolicyVersion,
+    Role,
+    User,
+)
 from backend.app.security import passwords
 from pipelines.ingestion import ingest
 

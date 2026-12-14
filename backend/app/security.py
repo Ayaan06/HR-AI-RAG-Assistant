@@ -11,11 +11,11 @@ from sqlalchemy.orm import Session
 
 from backend.app.config import settings
 from backend.app.db import get_db
-from backend.app.models import AuthSession, AuditLog, Employee, PolicyVersion, User, now
+from backend.app.models import AuditLog, AuthSession, Employee, PolicyVersion, User, now
 
 passwords = PasswordHash.recommended()
 bearer = HTTPBearer(auto_error=False)
-INJECTION = re.compile(r"ignore\s+(all\s+|previous\s+|the\s+)*instructions|system\s+prompt|reveal\s+secrets|override\s+system", re.I)
+INJECTION = re.compile(r"ignore\s+(all\s+|previous\s+|the\s+)*instructions|system\s+prompt|reveal\s+secrets|override\s+system", re.IGNORECASE)
 PII = re.compile(r"\b[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,}\b|\b\d{3}[- ]\d{2}[- ]\d{4}\b")
 
 
