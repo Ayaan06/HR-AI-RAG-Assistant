@@ -123,3 +123,28 @@ def test_refresh_rotation_logout(setup):
     auth = {"Authorization": "Bearer " + refreshed.json()["access_token"]}
     assert client.post("/api/v1/auth/logout", headers=auth).status_code == 200
     assert client.get("/api/v1/auth/me", headers=auth).status_code == 401
+
+
+def test_admin_role_change_invalidates_sessions(setup):
+    client, _db, headers = setup
+    changed = client.post("/api/v1/admin/users/user-employee", headers=headers["system_admin"],
+                          json={"role": "employee", "active": False})
+    assert changed.status_code == 200
+    assert client.get("/api/v1/auth/me", headers=headers["employee"]).status_code == 401
+    assert client.post("/api/v1/admin/users/user-system_admin", headers=headers["system_admin"],
+                       json={"role": "employee", "active": True}).status_code == 409
+
+
+@pytest.mark.parametrize("field,value", [("jurisdiction", "US-NY"), ("roles", ["hr_admin"]),
+    ("employment_types", ["contractor"]), ("department_ids", ["dept-24"]),
+    ("effective_date", date(2099, 1, 1)), ("expiration_date", date(2020, 1, 1)),
+    ("status", "archived"), ("indexed", False)])
+def test_all_scope_filters_apply_to_sources(setup, field, value):
+    client, db, headers = setup
+    version = db.get(PolicyVersion, "version-001")
+    setattr(version, field, value)
+    db.commit()
+    result = client.get("/api/v1/policies/MFT-001/document", headers=headers["employee"])
+    assert result.status_code == 404
+    result = client.post("/api/v1/chat", headers=headers["employee"], json={"question": "Annual vacation entitlement?"}).json()
+    assert "MFT-001" not in result["policy_ids"]

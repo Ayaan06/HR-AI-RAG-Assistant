@@ -8,7 +8,8 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from sqlalchemy import delete, func, select, text
 
 from backend.app.config import settings
-from backend.app.db import SessionLocal
+from backend.app.db import engine
+from sqlalchemy.orm import Session
 from backend.app.models import (
     Conversation,
     EvaluationRun,
@@ -33,7 +34,8 @@ def report(db) -> dict:
 
 
 def execute(kind: str):
-    with SessionLocal() as db:
+    # Keep one physical connection for the session-level advisory lock across commits.
+    with engine.connect() as connection, Session(bind=connection, expire_on_commit=False) as db:
         locked = False
         if db.get_bind().dialect.name == "postgresql":
             locked = bool(db.scalar(text("SELECT pg_try_advisory_lock(739102)")))

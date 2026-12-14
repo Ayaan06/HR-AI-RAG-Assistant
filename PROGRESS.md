@@ -54,6 +54,26 @@ MCP 2.x renamed FastMCP to MCPServer; implementation will use the installed API.
 - Python static type checking passes. Browser end-to-end validation is in progress;
   first attempt hit the old frontend image while the corrected proxy image rebuilt.
 
+## Delivery verification
+
+- Browser flow passed after the frontend rebuild: sign-in, question, source modal,
+  feedback and sign-out; screenshot saved under docs/screenshots.
+- Real MCP stdio client passed initialization, eight-tool discovery, own-balance
+  execution and unavailable-policy denial inside the PostgreSQL container.
+- Worker generated HTML, CSV and JSON reports successfully.
+- Local 20-request / four-client load smoke: zero errors; mean 309.63 ms,
+  p95 341.26 ms, 12.59 requests/second. Not a production capacity benchmark.
+- Added CI configuration, partial undeployed Azure configuration and documentation.
+- Remaining enterprise requirements are explicitly listed in docs/limitations.md.
+  This is a working vertical slice, not completion of the full enterprise brief.
+
+Final local checks: 19 pytest tests passed in 61.43 seconds, Ruff and mypy passed,
+Python dependency audit found no known vulnerabilities. Additional tests cover
+every policy scope dimension and session invalidation after administrator changes.
+The rebuilt Compose API is healthy, with frontend and worker running. Secrets and
+runtime artifacts are ignored by Git. Hosted CI results are separate from these
+local results and must be checked in GitHub Actions.
+
 ## Verification policy
 
 Record actual commands and outcomes here. Do not represent configuration as a

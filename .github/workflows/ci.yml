@@ -1,0 +1,58 @@
+name: Validate PeopleOps
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip, cache-dependency-path: requirements.lock}
+      - run: pip install -r requirements.lock
+      - run: ruff check backend pipelines evaluations data
+      - run: mypy backend/app pipelines evaluations data
+      - run: pytest -q
+      - run: alembic upgrade head
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run: {working-directory: frontend}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22', cache: npm, cache-dependency-path: frontend/package-lock.json}
+      - run: npm ci
+      - run: npm run build
+      - run: npm audit --audit-level=high
+  compose:
+    runs-on: ubuntu-latest
+    needs: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - name: Generate ephemeral test credentials
+        run: python -c "import secrets; from pathlib import Path; Path('.env').write_text('DEMO_PASSWORD='+secrets.token_urlsafe(20)+'\nPOSTGRES_PASSWORD='+secrets.token_hex(20)+'\n')"
+      - run: docker compose up --build -d --wait --wait-timeout 180
+      - run: pip install httpx==0.29.0 python-dotenv==1.2.4
+      - run: python scripts/smoke.py
+      - run: npm ci && npx playwright install --with-deps chromium && npx playwright test
+        working-directory: frontend
+      - if: failure()
+        run: docker compose logs --tail 100
+      - if: always()
+        run: docker compose down
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements.lock
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

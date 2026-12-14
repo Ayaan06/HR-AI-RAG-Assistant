@@ -44,8 +44,10 @@ from backend.app.security import (
 )
 from backend.app.tools import execute_tool
 from pipelines.ingestion import ALLOWED_EXTENSIONS, ingest
+from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
 
 app = FastAPI(title="PeopleOps AI", version="0.1.0")
+FastAPIInstrumentor.instrument_app(app, excluded_urls="health")
 app.add_middleware(CORSMiddleware, allow_origins=[settings.frontend_origin],
                   allow_methods=["GET", "POST", "DELETE"], allow_headers=["Authorization", "Content-Type"])
 logger = logging.getLogger("peopleops")
@@ -363,3 +365,70 @@ def tool(name: str, arguments: dict, user: User = Depends(current_user), db: Ses
         return execute_tool(db, user, name, arguments)
     except ValidationError as exc:
         raise HTTPException(422, "Invalid tool arguments") from exc
+
+
+@app.get("/api/v1/pipelines/jobs/{job_id}")
+def job_detail(job_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    job = db.get(IngestionJob, job_id)
+    if job is None:
+        raise HTTPException(404, "Job not found")
+    return job
+
+
+@app.get("/api/v1/evaluations/results/{run_id}")
+def evaluation_detail(run_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    run = db.get(EvaluationRun, run_id)
+    if run is None:
+        raise HTTPException(404, "Evaluation run not found")
+    return run
+
+
+@app.post("/api/v1/evaluations/results/{run_id}/baseline")
+def approve_baseline(run_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, system=True)
+    run = db.get(EvaluationRun, run_id)
+    if run is None:
+        raise HTTPException(404, "Evaluation run not found")
+    if run.metrics.get("sample_count", 0) < 100:
+        raise HTTPException(409, "Baseline requires at least 100 samples")
+    for old in db.scalars(select(EvaluationRun).where(EvaluationRun.approved_baseline.is_(True))):
+        old.approved_baseline = False
+    run.approved_baseline = True
+    db.commit()
+    audit(db, user, "approve_baseline", run.id)
+    return {"baseline_id": run.id}
+
+
+@app.get("/api/v1/evaluations/trends")
+def evaluation_trends(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return evaluation_results(user, db)
+
+
+@app.get("/api/v1/evaluations/reports")
+def intelligence_report(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db)
+    from pipelines.worker import report
+    return report(db)
+
+
+class UserUpdate(BaseModel):
+    role: str = Field(pattern="^(employee|hr_admin|system_admin)$")
+    active: bool
+
+
+@app.post("/api/v1/admin/users/{user_id}")
+def update_user(user_id: str, body: UserUpdate, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    require_admin(user, db, system=True)
+    if user_id == user.id:
+        raise HTTPException(409, "Cannot change your own administrator access")
+    target = db.get(User, user_id)
+    if target is None:
+        raise HTTPException(404, "User not found")
+    target.role, target.active = body.role, body.active
+    for session in db.scalars(select(AuthSession).where(AuthSession.user_id == target.id)):
+        session.revoked = True
+    db.commit()
+    audit(db, user, "update_user", target.id)
+    return {"id": target.id, "role": target.role, "active": target.active}
