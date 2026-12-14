@@ -1,0 +1,22 @@
+import {test,expect} from "@playwright/test";
+import {readFileSync} from "node:fs";
+const env=readFileSync("../.env","utf8");
+const password=env.match(/^DEMO_PASSWORD=(.+)$/m)?.[1].trim() || "";
+test("employee asks a cited question and opens its source",async({page})=>{
+  await page.goto("/");
+  await expect(page.getByText("Welcome to PeopleOps")).toBeVisible();
+  await page.getByLabel("Password",{exact:true}).fill(password);
+  await page.getByRole("button",{name:"Sign in",exact:true}).click();
+  await expect(page.getByRole("heading",{name:"A clearer way to work."})).toBeVisible();
+  await page.getByRole("button",{name:/Time to recharge/}).click();
+  await expect(page.locator(".answer p")).toContainText("20 vacation",{timeout:30000});
+  await page.locator(".citations button").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("Annual Vacation");
+  await page.getByRole("button",{name:"Close",exact:true}).click();
+  await page.getByRole("button",{name:"Yes",exact:true}).click();
+  await expect(page.getByRole("status")).toContainText("feedback was saved");
+  await page.screenshot({path:"../docs/screenshots/assistant.png",fullPage:true});
+  await page.getByRole("button",{name:"Sign out",exact:true}).click();
+  await expect(page.getByText("Welcome to PeopleOps")).toBeVisible();
+});

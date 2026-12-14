@@ -1,7 +1,8 @@
 """Initial schema, including PostgreSQL vector extension and full-text index."""
 from alembic import op
-from backend.app.db import Base
+
 from backend.app import models  # noqa: F401
+from backend.app.db import Base
 
 revision = "0001"
 down_revision = None

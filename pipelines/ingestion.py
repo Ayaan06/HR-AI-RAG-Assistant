@@ -63,7 +63,10 @@ def chunk_text(pages: list[tuple[int | None, str]], size: int = 380, overlap: in
 def ingest(db: Session, version: PolicyVersion) -> IngestionJob:
     started = perf_counter()
     # Lock the policy version to serialize concurrent ingestion on PostgreSQL.
-    version = db.scalar(select(PolicyVersion).where(PolicyVersion.id == version.id).with_for_update())
+    locked_version = db.scalar(select(PolicyVersion).where(PolicyVersion.id == version.id).with_for_update())
+    if locked_version is None:
+        raise ValueError("Policy version no longer exists")
+    version = locked_version
     if version.status != "approved":
         raise ValueError("Only approved policy versions may be indexed")
     job = IngestionJob(version_id=version.id, status="running")

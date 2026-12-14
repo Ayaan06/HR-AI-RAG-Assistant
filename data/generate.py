@@ -126,7 +126,8 @@ def seed(db: Session, password: str, employee_count: int = 10000, leave_count: i
     locations = [OfficeLocation(id=f"office-{i}", name=name, jurisdiction=region) for i, (name, region) in
                  enumerate(zip(["Toronto", "Vancouver", "Montreal", "London", "New York"],
                                ["CA-ON", "CA-BC", "CA-QC", "UK", "US-NY"], strict=True))]
-    db.add_all(departments + locations)
+    db.add_all(departments)
+    db.add_all(locations)
     db.flush()
     for i in range(max(employee_count, 3)):
         location = locations[i % 5]

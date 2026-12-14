@@ -34,6 +34,26 @@ MCP 2.x renamed FastMCP to MCPServer; implementation will use the installed API.
 - Remaining: PostgreSQL integration and external provider checks; current tests
   use SQLite and synthetic policies.
 
+## Frontend, tools and evaluation milestone
+
+- Built Next.js employee assistant, source viewer, policy library, conversations,
+  feedback, HR upload/approval/indexing controls, pipeline view, measured evaluation
+  dashboard and read-only system user/audit views.
+- Next.js production build and TypeScript compilation passed. npm audit reported
+  zero vulnerabilities at installation.
+- MCPServer 2.3 exposes eight read-only tools with launcher-bound session identity;
+  direct SDK dispatch test passes for authorized and invalid sessions.
+- Added deterministic evaluation metrics, provenance, regression comparison,
+  scheduler and HTML/CSV/JSON reporting.
+- PostgreSQL Compose smoke passed for login, hybrid retrieval, citations and RBAC.
+  Database verified: 10,000 employees, 50,000 leave records, 50 policies,
+  150 chunks and 150 vectors.
+- First 100-record template run: recall 1.0, precision 0.67556, MRR 1.0,
+  identifier validity 1.0, abstention agreement 1.0; mean 62.34 ms, p95 94.17 ms.
+  These repeated templates do not establish generalization or answer correctness.
+- Python static type checking passes. Browser end-to-end validation is in progress;
+  first attempt hit the old frontend image while the corrected proxy image rebuilt.
+
 ## Verification policy
 
 Record actual commands and outcomes here. Do not represent configuration as a

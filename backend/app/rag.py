@@ -23,7 +23,7 @@ def retrieve(db: Session, user: User, query: str, historical: bool = False, mode
     chunk_map = {c.id: c for c in chunks}
     # Require lexical evidence in offline mode to avoid treating hash collisions as semantics.
     overlap = {c.id: len(terms & set(words(c.text))) for c in chunks}
-    if db.bind.dialect.name == "postgresql":
+    if db.get_bind().dialect.name == "postgresql":
         tsv = func.to_tsvector("english", PolicyChunk.text)
         tsquery = func.plainto_tsquery("english", query)
         keyword = list(db.scalars(scoped.where(tsv.op("@@")(tsquery))
@@ -51,6 +51,8 @@ def retrieve(db: Session, user: User, query: str, historical: bool = False, mode
         chunk = chunk_map[chunk_id]
         version = eligible[chunk.version_id]
         policy = db.get(Policy, version.policy_id)
+        if policy is None:
+            continue
         title_overlap = terms & set(words(policy.title)) - {"policy", "say", "does", "about", "receive"}
         if settings.embedding_provider == "local" and not title_overlap:
             continue

@@ -30,6 +30,8 @@ def execute_tool(db: Session, user: User, name: str, arguments: dict) -> dict:
         return {"vacation_days": balance.vacation_days, "sick_days": balance.sick_days, "synthetic": True}
     if name == "get_hr_contact":
         employee = db.get(Employee, user.employee_id)
+        if employee is None:
+            raise HTTPException(404, "Employee not found")
         return {"jurisdiction": employee.jurisdiction, "channel": "Employee portal / People Operations", "synthetic": True}
     if name in {"search_hr_policies", "get_benefits_information", "get_onboarding_checklist"}:
         from backend.app.rag import retrieve
@@ -43,6 +45,9 @@ def execute_tool(db: Session, user: User, name: str, arguments: dict) -> dict:
                     and (name != "get_policy_version" or v.id == args.version_id)), None)
     if not version:
         raise HTTPException(404, "Policy not available")
-    return {"policy_id": version.policy_id, "title": db.get(Policy, version.policy_id).title,
+    policy = db.get(Policy, version.policy_id)
+    if policy is None:
+        raise HTTPException(404, "Policy not found")
+    return {"policy_id": version.policy_id, "title": policy.title,
             "version": version.version, "content": [c.text for c in db.scalars(select(PolicyChunk)
                                                       .where(PolicyChunk.version_id == version.id))]}

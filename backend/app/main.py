@@ -210,9 +210,10 @@ def feedback(body: FeedbackInput, user: User = Depends(current_user), db: Sessio
 
 
 def policy_rows(db: Session, versions):
-    return [{"id": v.policy_id, "version_id": v.id, "title": db.get(Policy, v.policy_id).title,
+    return [{"id": v.policy_id, "version_id": v.id, "title": policy.title,
              "version": v.version, "status": v.status, "indexed": v.indexed,
-             "effective_date": str(v.effective_date), "jurisdiction": v.jurisdiction} for v in versions]
+             "effective_date": str(v.effective_date), "jurisdiction": v.jurisdiction} for v in versions
+            if (policy := db.get(Policy, v.policy_id)) is not None]
 
 
 @app.get("/api/v1/policies")
